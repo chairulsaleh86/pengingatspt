@@ -1,0 +1,218 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pengingat SPT Masa</title>
+<meta name="claude:search" content="Alat pengingat pajak bulanan lewat WhatsApp untuk Account Representative. Berisi daftar wajib pajak, tenggat setor dan lapor SPT Masa di garis waktu bulan berjalan, serta tombol yang membuka WhatsApp dengan pesan pengingat terisi. Mirip papan jadwal atau daftar tagihan dengan template pesan yang bisa diubah.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for an AR
+   IDEA a station timetable board for tax deadlines
+   PICTURE the month as a ruled strip with setor/lapor marks, today, and how many WP still owe each
+   COLOUR white, black ink, signal red for due, green for done
+   TYPE Archivo wide 800 + Archivo
+   LAYOUT laptop: title + settings row, timeline strip full width, list below; phone: stacked, cards */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f4f4f4,#191919);--red:light-dark(#d4001f,#ff4d5e);--grn:light-dark(#0a7a3d,#3ccf7a);--wa:light-dark(#0b8a46,#25d366)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{border-top:6px solid var(--ink);padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(30px,4.6vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mut);margin:6px 0 0}
+.set{display:flex;gap:12px;flex-wrap:wrap}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+input,select,textarea{font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.tl{margin-top:22px}
+.days{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);position:relative}
+.d{height:46px;border-left:1px solid var(--line);font-size:12px;color:var(--mut);padding:3px 0 0 3px;position:relative}
+.d.we{background:var(--soft)}
+.d.past{color:color-mix(in srgb,var(--mut) 55%,transparent)}
+.d.today{background:var(--ink);color:var(--bg);font-weight:700}
+.d.mk::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--red)}
+.d.mk.ok::after{background:var(--grn)}
+.marks{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:0;margin-top:14px;border-top:1px solid var(--line)}
+.mark{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+.mark b{display:block;font-stretch:112%;font-weight:800;font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;white-space:nowrap}
+.mark span{color:var(--mut);font-size:14px}
+.mark.due b{color:var(--red)}
+.mark.ok b{color:var(--grn)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:32px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}header .wrap{grid-template-columns:minmax(0,1fr)}}
+h2{font-stretch:112%;font-weight:800;font-size:22px;letter-spacing:-.01em;margin:0 0 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:14px Archivo,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .nm{font-weight:700}
+.row .ph{color:var(--mut);font-size:14px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:4px;background:var(--soft);white-space:nowrap}
+.st{font-size:14px}
+.st .due{color:var(--red);font-weight:700}
+.st .ok{color:var(--grn);font-weight:700}
+.st small{display:block;color:var(--mut);font-size:13px}
+.act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:40px;font:600 14px Archivo,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn.wa:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:var(--line);color:var(--mut)}
+.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+@media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.row .st{grid-column:1/-1}.row .act{grid-column:1/-1;justify-content:flex-start}}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px;margin-bottom:20px}
+textarea{width:100%;min-height:150px;font-size:15px;line-height:1.45;resize:vertical}
+.vars{font-size:13px;color:var(--mut)}
+.vars code{background:var(--soft);padding:1px 4px;border-radius:3px}
+.prev{background:var(--soft);border-radius:6px;padding:12px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+form.add{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.note{font-size:13px;color:var(--mut)}
+.empty{padding:28px 0;color:var(--mut)}
+.msg{font-size:13px;color:var(--grn);min-height:1.2em}
+</style>
+</head><body>
+
+<header class="band"><div class="wrap">
+  <div>
+    <h1>Pengingat SPT Masa</h1>
+    <p class="sub">KPP Pratama Depok Cimanggis · <span id="masaTxt"></span></p>
+  </div>
+  <div class="set">
+    <label class="f" for="ar">Nama AR (penanda pesan)<input id="ar" placeholder="Nama Anda"></label>
+    <label class="f" for="masa">Masa pajak<select id="masa"></select></label>
+  </div>
+</div>
+<div class="wrap tl">
+  <div class="days" id="days"></div>
+  <div class="marks" id="marks"></div>
+</div></header>
+
+<main class="band" style="padding-top:8px"><div class="wrap grid">
+  <section>
+    <h2>Wajib pajak</h2>
+    <div class="bar" id="filters"></div>
+    <div id="list"></div>
+    <p class="note">Data contoh. Data WP tersimpan hanya di browser perangkat ini, tidak dikirim ke server mana pun. Tenggat yang jatuh di Sabtu/Minggu otomatis digeser ke Senin; libur nasional belum dihitung.</p>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2 style="margin:0">Template pesan</h2>
+      <div class="bar" id="tplTabs" style="margin:0"></div>
+      <textarea id="tpl" aria-label="Isi template"></textarea>
+      <div class="vars">Kata kunci: <code>{nama}</code> <code>{jenis}</code> <code>{masa}</code> <code>{tgl_setor}</code> <code>{tgl_lapor}</code> <code>{sisa}</code> <code>{ar}</code></div>
+      <button class="btn ghost" id="resetTpl" type="button">Kembalikan template awal</button>
+      <div class="prev" id="prev"></div>
+    </div>
+    <div class="panel">
+      <h2 style="margin:0">Tambah WP</h2>
+      <form class="add" id="add">
+        <label class="f" for="fNama">Nama WP<input id="fNama" required></label>
+        <div class="two">
+          <label class="f" for="fJenis">Jenis pajak<select id="fJenis"></select></label>
+          <label class="f" for="fWa">Nomor WA<input id="fWa" inputmode="tel" placeholder="0812…" required></label>
+        </div>
+        <button class="btn" type="submit">Tambah ke daftar</button>
+      </form>
+      <label class="f" for="csv">Impor CSV (nama,jenis,nomor_wa)<input type="file" id="csv" accept=".csv,text/csv"></label>
+      <div class="msg" id="msg"></div>
+    </div>
+  </aside>
+</div></main>
+
+<script>
+{
+const BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const JENIS=['PPh 21','PPh 23','PPh 4(2)','PPh Final UMKM','PPh 25','PPN'];
+const DEF={
+ setor:"Yth. Bapak/Ibu {nama},\nKami dari KPP Pratama Depok Cimanggis mengingatkan batas setor {jenis} masa {masa} adalah {tgl_setor} ({sisa}). Mohon disetor tepat waktu agar terhindar dari sanksi administrasi.\nTerima kasih.\n{ar} – Account Representative",
+ lapor:"Yth. Bapak/Ibu {nama},\nBatas lapor SPT Masa {jenis} masa {masa} adalah {tgl_lapor} ({sisa}). Pelaporan dapat dilakukan melalui Coretax DJP. Bila ada kendala, silakan hubungi kami.\nTerima kasih.\n{ar} – Account Representative",
+ telat:"Yth. Bapak/Ibu {nama},\nMenurut catatan kami, SPT Masa {jenis} masa {masa} belum kami terima, sedangkan batas lapor sudah lewat pada {tgl_lapor}. Mohon segera dilaporkan agar sanksi tidak bertambah. Kami siap membantu bila ada kendala.\nTerima kasih.\n{ar} – Account Representative"};
+const TPLN={setor:'Setor',lapor:'Lapor',telat:'Terlambat'};
+const today=new Date();today.setHours(0,0,0,0);
+const SAMPLE=[
+ {id:1,nama:'CV Sinar Cimanggis',jenis:'PPh 21',wa:'081200001111',lapor:false,last:''},
+ {id:2,nama:'PT Tugu Niaga Lestari',jenis:'PPN',wa:'081200002222',lapor:false,last:''},
+ {id:3,nama:'Toko Bangunan Harapan',jenis:'PPh Final UMKM',wa:'081200003333',lapor:true,last:''},
+ {id:4,nama:'Klinik Sehat Tapos',jenis:'PPh 23',wa:'081200004444',lapor:false,last:'8/12 09.14'},
+ {id:5,nama:'UD Rizki Abadi',jenis:'PPh 4(2)',wa:'081200005555',lapor:false,last:''},
+ {id:6,nama:'PT Depok Karya Mandiri',jenis:'PPh 25',wa:'081200006666',lapor:true,last:''}];
+let S={ar:'',wp:SAMPLE,tpl:{...DEF},tab:'setor',filter:'belum',mOff:1};
+try{const s=JSON.parse(localStorage.getItem('pengingat-spt')||'null');if(s&&s.wp)S={...S,...s,tpl:{...DEF,...(s.tpl||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem('pengingat-spt',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shift=d=>{while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return d};
+const fmt=d=>`${d.getDate()} ${BL[d.getMonth()]} ${d.getFullYear()}`;
+function masa(){const m=new Date(today.getFullYear(),today.getMonth()-S.mOff,1);return m}
+function dl(j){const m=masa(),y=m.getFullYear(),n=m.getMonth()+1;
+ const setor=shift(new Date(y,n,15));
+ const lapor=j==='PPN'?shift(new Date(y,n+1,0)):shift(new Date(y,n,20));
+ return{setor,lapor}}
+const diff=d=>Math.round((d-today)/864e5);
+const sisa=n=>n>1?`${n} hari lagi`:n===1?'besok':n===0?'hari ini':`lewat ${-n} hari`;
+function autoTpl(w){const {setor,lapor}=dl(w.jenis);return diff(setor)>=0?'setor':diff(lapor)>=0?'lapor':'telat'}
+function fill(t,w){const {setor,lapor}=dl(w.jenis),k=autoTpl(w),m=masa();
+ const s=k==='setor'?sisa(diff(setor)):sisa(diff(lapor));
+ return t.replace(/\{nama\}/g,w.nama).replace(/\{jenis\}/g,w.jenis).replace(/\{masa\}/g,`${BL[m.getMonth()]} ${m.getFullYear()}`).replace(/\{tgl_setor\}/g,fmt(setor)).replace(/\{tgl_lapor\}/g,fmt(lapor)).replace(/\{sisa\}/g,s).replace(/\{ar\}/g,S.ar||'Account Representative')}
+const norm=p=>{p=String(p).replace(/\D/g,'');if(p.startsWith('0'))p='62'+p.slice(1);else if(p.startsWith('8'))p='62'+p;return p};
+
+function timeline(){const m=masa(),y=m.getFullYear(),mo=m.getMonth()+1,n=new Date(y,mo+1,0).getDate();
+ const pend=S.wp.filter(w=>!w.lapor);
+ const s=dl('PPh 21').setor,lp=dl('PPh 21').lapor,lv=dl('PPN').lapor;
+ const keys=[s,lp,lv].filter(d=>d.getMonth()===new Date(y,mo,1).getMonth()).map(d=>d.getDate());
+ $('days').style.setProperty('--n',n);
+ $('days').innerHTML=Array.from({length:n},(_,i)=>{const d=new Date(y,mo,i+1),cl=['d'];
+  if(d.getDay()===0||d.getDay()===6)cl.push('we');if(d<today)cl.push('past');if(+d===+today)cl.push('today');
+  if(keys.includes(i+1)){cl.push('mk');if(d<today)cl.push('ok')}
+  return `<div class="${cl.join(' ')}" title="${fmt(d)}">${(i+1)%5===0||i===0||+d===+today||keys.includes(i+1)?i+1:''}</div>`}).join('');
+ const c=(f)=>pend.filter(f).length;
+ const items=[
+  [s,'Batas setor semua jenis',c(()=>true)],
+  [lp,'Batas lapor SPT Masa PPh',c(w=>w.jenis!=='PPN')],
+  [lv,'Batas lapor SPT Masa PPN',c(w=>w.jenis==='PPN')]];
+ $('marks').innerHTML=items.map(([d,t,k])=>{const n=diff(d);return `<div class="mark ${n<0?'':'due'}${k===0?' ok':''}"><b>${d.getDate()} ${BL[d.getMonth()].slice(0,3)}</b><span>${esc(t)} · ${sisa(n)} · <strong>${k}</strong> WP belum lapor</span></div>`}).join('');
+ $('masaTxt').textContent=`Masa ${BL[m.getMonth()]} ${y}, hari ini ${fmt(today)}`;
+}
+function list(){const f=S.filter,ws=S.wp.filter(w=>f==='semua'||(f==='belum'?!w.lapor:w.lapor));
+ $('filters').innerHTML=[['belum','Belum lapor'],['sudah','Sudah lapor'],['semua','Semua']].map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${f===k}">${t} (${k==='semua'?S.wp.length:S.wp.filter(w=>k==='belum'?!w.lapor:w.lapor).length})</button>`).join('');
+ if(!ws.length){$('list').innerHTML=`<div class="empty">${f==='belum'?'Semua WP sudah lapor untuk masa ini.':'Belum ada WP di daftar ini.'}</div>`;return}
+ $('list').innerHTML=ws.map(w=>{const {setor,lapor}=dl(w.jenis),k=autoTpl(w),d=k==='setor'?diff(setor):diff(lapor);
+  const txt=fill(S.tpl[k],w),url=`https://wa.me/${norm(w.wa)}?text=${encodeURIComponent(txt)}`;
+  const st=w.lapor?`<span class="ok">Sudah lapor</span>`:`<span class="${d<=3?'due':''}">${TPLN[k]}: ${sisa(d)}</span>`;
+  return `<div class="row"><div><div class="nm">${esc(w.nama)}</div><div class="ph">${esc(w.wa)}</div></div>
+  <div><span class="tag">${esc(w.jenis)}</span></div>
+  <div class="st">${st}<small>${w.last?'Diingatkan '+esc(w.last):'Belum diingatkan'}</small></div>
+  <div class="act"><a class="btn wa" href="${url}" target="_blank" rel="noopener" data-send="${w.id}" ${w.lapor?'aria-disabled="true"':''}>Kirim WA</a>
+  <button class="btn ghost" data-tog="${w.id}" type="button">${w.lapor?'Batal':'Tandai lapor'}</button>
+  <button class="btn ghost" data-del="${w.id}" type="button" aria-label="Hapus ${esc(w.nama)}">Hapus</button></div></div>`}).join('');
+}
+function tpl(){$('tplTabs').innerHTML=Object.keys(TPLN).map(k=>`<button class="chip" data-t="${k}" aria-pressed="${S.tab===k}">${TPLN[k]}</button>`).join('');
+ $('tpl').value=S.tpl[S.tab];preview()}
+function preview(){const w=S.wp.find(w=>!w.lapor)||S.wp[0]||{nama:'Contoh WP',jenis:'PPh 21',wa:''};$('prev').textContent='Pratinjau: '+fill(S.tpl[S.tab],w)}
+function all(){timeline();list();preview()}
+
+$('ar').value=S.ar;
+$('masa').innerHTML=[0,1,2].map(o=>{const m=new Date(today.getFullYear(),today.getMonth()-o,1);return `<option value="${o}" ${o===S.mOff?'selected':''}>${BL[m.getMonth()]} ${m.getFullYear()}</option>`}).join('');
+$('fJenis').innerHTML=JENIS.map(j=>`<option>${j}</option>`).join('');
+$('ar').addEventListener('input',e=>{S.ar=e.target.value;save();list();preview()});
+$('masa').addEventListener('change',e=>{S.mOff=+e.target.value;S.wp.forEach(w=>{w.lapor=false;w.last=''});save();all()});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;save();list()}});
+$('tplTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){S.tab=b.dataset.t;save();tpl()}});
+$('tpl').addEventListener('input',e=>{S.tpl[S.tab]=e.target.value;save();preview();list()});
+$('resetTpl').addEventListener('click',()=>{S.tpl[S.tab]=DEF[S.tab];save();tpl();list()});
+$('list').addEventListener('click',e=>{const t=e.target.closest('[data-send],[data-tog],[data-del]');if(!t)return;
+ if(t.dataset.send){const w=S.wp.find(x=>x.id==t.dataset.send),n=new Date();w.last=`${n.getDate()}/${n.getMonth()+1} ${String(n.getHours()).padStart(2,'0')}.${String(n.getMinutes()).padStart(2,'0')}`;save();setTimeout(list,300);return}
+ if(t.dataset.tog){const w=S.wp.find(x=>x.id==t.dataset.tog);w.lapor=!w.lapor}
+ if(t.dataset.del){if(t.dataset.confirm!=='1'){t.dataset.confirm='1';t.textContent='Yakin hapus?';return}S.wp=S.wp.filter(x=>x.id!=t.dataset.del)}
+ save();all()});
+$('add').addEventListener('submit',e=>{e.preventDefault();S.wp.push({id:Date.now(),nama:$('fNama').value.trim(),jenis:$('fJenis').value,wa:$('fWa').value.trim(),lapor:false,last:''});
+ e.target.reset();save();all();$('msg').textContent='WP ditambahkan.'});
+$('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{let k=0;
+ t.split(/\r?\n/).forEach((l,i)=>{const c=l.split(/[;,]/).map(x=>x.trim().replace(/^"|"$/g,''));if(c.length<3||!c[0]||/^nama$/i.test(c[0]))return;
+  const j=JENIS.find(x=>x.toLowerCase()===c[1].toLowerCase())||c[1];S.wp.push({id:Date.now()+i,nama:c[0],jenis:j,wa:c[2],lapor:false,last:''});k++});
+ save();all();$('msg').textContent=k?`${k} WP diimpor.`:'Tidak ada baris yang terbaca. Format: nama,jenis,nomor_wa';e.target.value=''})});
+tpl();all();
+}
+</script>
+</body></html>
